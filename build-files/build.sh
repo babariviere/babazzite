@@ -56,10 +56,6 @@ EOF
 
 grep -Ev '^[[:space:]]*(#|$)' /ctx/packages | xargs dnf5 install -y
 
-# Darkly (Qt application style) is only published as per-release RPMs on GitHub.
-darkly_version=0.5.40
-dnf5 install -y "https://github.com/Bali10050/Darkly/releases/download/v${darkly_version}/darkly-${darkly_version}.fc${fedora_version}.x86_64.rpm"
-
 #### Papirus: Catppuccin Mocha Mauve folders
 # Adds the cat-* folder colours to Papirus and switches Papirus-Dark to mauve,
 # matching the Plasma colour scheme set up in the dotfiles. Pinned commits.
