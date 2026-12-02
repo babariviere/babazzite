@@ -21,12 +21,11 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 COPY system-files/usr /usr
 COPY system-files/etc /etc
 
-# Layer 3: finalize the ostree commit.
+# Layer 3: clean up runtime files.
 # /run and /tmp must be empty in a bootc image, and the package installs above
 # leave junk in both. Clearing them here (rather than with an extra buildah
 # commit in CI) avoids rewriting the whole image a second time at build time.
-RUN { find /run /tmp -mindepth 1 -xdev -delete 2>/dev/null || true; } && \
-    ostree container commit
+RUN find /run /tmp -mindepth 1 -xdev -delete 2>/dev/null || true
 
 ### LINTING
 ## Verify final image and contents are correct.
