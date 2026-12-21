@@ -110,22 +110,29 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
           oci: true
 
-      # NOTE: there is deliberately no chunking step here.
-      #
-      # Bazzite and friends run `rpm-ostree compose build-chunked-oci` to split
-      # the rootfs into ~127 package-aligned layers, which keeps `bootc upgrade`
-      # deltas small for a large user base. On a 2-vCPU GitHub runner that step
-      # cost ~16 minutes of the ~31 minute build, because it rehashes and
-      # recompresses the entire rootfs every time.
-      #
-      # This image has one consumer and rebuilds nightly, and the Bazzite base
-      # it derives from changes most days anyway, so the delta savings were
-      # largely theoretical: the base layers were being replaced regardless.
-      # Pushing buildah's own layers instead trades slightly coarser upgrade
-      # downloads for roughly half the build time.
-      #
-      # If this image ever gains other users, reinstate chunking (and pass
-      # --previous-build so the layer plan stays stable between runs).
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+      # chunkah splits the rootfs into content-based layers, so consecutive
+      # nightly builds reuse most layers and `bootc upgrade` downloads only
+      # what changed. Without it the ~1.2 GB dnf-install layer changes every
+      # night (packages re-resolved from rolling repos) and is fetched whole.
+      # https://github.com/coreos/chunkah
+      - name: Rechunk with Chunkah
+        id: rechunk
+        env:
+          TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          just rechunk "${IMAGE_NAME}" "${DEFAULT_TAG}"
+
+          # Point every metadata tag at the chunked image so the push below
+          # sends the chunked layers; then drop the pre-chunk image.
+          for tag in ${TAGS}; do
+            if [[ "${tag}" != "${DEFAULT_TAG}" ]]; then
+              podman tag "${IMAGE_NAME}:${DEFAULT_TAG}" "${IMAGE_NAME}:${tag}"
+            fi
+          done
+          podman image prune --force
 
       # These `if` statements are so that pull requests for your custom images do not make it publish any packages under your name without you knowing
       # They also check if the runner is on the default branch so that things like the merge queue (if you enable it), are going to work

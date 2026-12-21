@@ -26,7 +26,7 @@ The "build" produces an OCI container image that doubles as a bootable OS.
   for generating qcow2/raw/iso disk images.
 - `Justfile` - all build/run/lint/format recipes (upstream template, mostly
   untouched).
-- `.github/workflows/build.yml` - builds, signs (cosign), and pushes to GHCR.
+- `.github/workflows/build.yml` - builds, rechunks with chunkah, signs (cosign), and pushes to GHCR.
 - `.github/workflows/build-disk.yml` - generates disk images.
 - `cosign.pub` - public signing key. Never commit `cosign.key`/private keys.
 
@@ -46,6 +46,7 @@ The "build" produces an OCI container image that doubles as a bootable OS.
 ## Build / verify
 
 - `just build` - build the container image with podman.
+- `just rechunk` - re-split the built image into content-based layers with chunkah (CI does this before push).
 - `just build-qcow2` / `build-raw` / `build-iso` - build disk images via BIB.
 - `just run-vm` - boot the built qcow2 in a VM.
 - `just lint` - shellcheck all `*.sh`.
