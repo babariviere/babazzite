@@ -34,6 +34,9 @@ On top of it, the image bundles:
   zram only.
 - **Signature policy**: the image ships a `policy.json` entry requiring the
   cosign signature for `ghcr.io/babariviere/babazzite`.
+- **Chunked updates**: CI re-splits the image into content-based layers with
+  [chunkah](https://github.com/coreos/chunkah), so a nightly `bootc upgrade`
+  only downloads the layers whose contents changed.
 
 ## Layout
 
@@ -46,7 +49,7 @@ On top of it, the image bundles:
 | `system-files/etc/` | `/etc` defaults, only for config that must live in `/etc` (e.g. sysctls that tuned must not override). |
 | `disk-config/` | bootc-image-builder configs for qcow2/raw/iso output. |
 | `Justfile` | Build, run, lint, format recipes. Mostly upstream template. |
-| `.github/workflows/build.yml` | Builds, signs with cosign, pushes to GHCR. Runs on push and daily at 10:05 UTC. |
+| `.github/workflows/build.yml` | Builds, rechunks with chunkah, signs with cosign, pushes to GHCR. Runs on push and daily at 10:05 UTC. |
 | `.github/workflows/lint.yml` | Runs `just lint` (shellcheck) and `just check` on pushes and PRs. |
 | `.github/workflows/build-disk.yml` | Generates disk images, optionally uploaded to S3. |
 
@@ -85,6 +88,7 @@ Full builds are heavy. CI is usually the better option, but:
 
 ```bash
 just build              # build the container image with podman
+just rechunk            # re-split the built image into content-based layers (chunkah)
 just build-qcow2        # disk image via bootc-image-builder
 just run-vm             # boot the qcow2 in a VM
 just lint               # shellcheck
